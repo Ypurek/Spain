@@ -362,18 +362,23 @@
     return a;
   }
 
-  function randInt(maxExclusive) {
-    return Math.floor(Math.random() * maxExclusive);
+  // Видає регіони без повторів, доки не випадуть усі; тоді перемішує наново.
+  function makeRegionPicker() {
+    let pool = [];
+    let last = null;
+    return (svg) => {
+      if (!pool.length) {
+        pool = shuffle(QUIZ_TARGET_IDS.filter((id) => svg.querySelector(`#${CSS.escape(id)}`)));
+        // Щоб регіон не випав двічі поспіль на межі двох кіл
+        if (pool.at(-1) === last) pool.reverse();
+      }
+      last = pool.pop() ?? null;
+      return last;
+    };
   }
 
-  function pickRandomId(ids, svg) {
-    for (let tries = 0; tries < 50; tries++) {
-      const candidate = ids[randInt(ids.length)];
-      if (!candidate) continue;
-      if (svg.querySelector(`#${CSS.escape(candidate)}`)) return candidate;
-    }
-    return null;
-  }
+  const pickQuizRegion = makeRegionPicker();
+  const pickHuntRegion = makeRegionPicker();
 
   function setStatus() {
     statusFillEl.textContent = t('status.done', { doneCount: done.size, totalCount: TOTAL });
@@ -799,7 +804,7 @@
     setQuizFeedback('');
 
     // вибираємо загадку (без Ceuta/Melilla)
-    const pickedId = pickRandomId(QUIZ_TARGET_IDS, svg);
+    const pickedId = pickQuizRegion(svg);
 
     if (!pickedId) {
       setQuizFeedback(t('quiz.pickFail'));
@@ -993,7 +998,7 @@
     setHuntFeedback('');
 
     // Ceuta/Melilla не беруть участі як загадка (але можуть бути “неправильним кліком”)
-    const pickedId = pickRandomId(QUIZ_TARGET_IDS, svg);
+    const pickedId = pickHuntRegion(svg);
     if (!pickedId) {
       setHuntFeedback(t('hunt.pickFail'));
       huntStartBtn.classList.remove('hidden');
